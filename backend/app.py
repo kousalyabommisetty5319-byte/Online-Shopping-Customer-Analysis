@@ -1,39 +1,40 @@
 from flask import Flask, jsonify, send_from_directory
-from flask_cors import CORS
 import sqlite3
 import os
 
 app = Flask(__name__)
-CORS(app)
 
+# Project paths
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+FRONTEND_FOLDER = os.path.join(BASE_DIR, "frontend")
 DATABASE = os.path.join(BASE_DIR, "database", "shopping.db")
-
 VISUALIZATION_FOLDER = os.path.join(BASE_DIR, "visualizations")
 
 
+# Database connection
 def get_database_connection():
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
     return connection
 
 
-# HOME ROUTE
+# HOME - DISPLAY DASHBOARD
 @app.route("/")
 def home():
-    return jsonify({
-        "message": "Online Shopping Customer Analysis API",
-        "status": "Running successfully"
-    })
+    return send_from_directory(FRONTEND_FOLDER, "index.html")
+
+
+# FRONTEND FILES (CSS AND JAVASCRIPT)
+@app.route("/<path:filename>")
+def frontend_files(filename):
+    return send_from_directory(FRONTEND_FOLDER, filename)
 
 
 # DASHBOARD STATISTICS
 @app.route("/api/statistics")
 def statistics():
-
     connection = get_database_connection()
-
     cursor = connection.cursor()
 
     cursor.execute("SELECT COUNT(*) FROM customers")
@@ -51,7 +52,6 @@ def statistics():
         GROUP BY category
         ORDER BY total DESC
     """)
-
     categories = [dict(row) for row in cursor.fetchall()]
 
     cursor.execute("""
@@ -59,7 +59,6 @@ def statistics():
         FROM customers
         GROUP BY subscription_status
     """)
-
     subscriptions = [dict(row) for row in cursor.fetchall()]
 
     connection.close()
@@ -72,12 +71,9 @@ def statistics():
     })
 
 
-# VISUALIZATION IMAGES
-@app.route("/visualizations/<filename>")
 # GENDER ANALYSIS
 @app.route("/api/gender")
 def gender_analysis():
-
     connection = get_database_connection()
     cursor = connection.cursor()
 
@@ -88,7 +84,6 @@ def gender_analysis():
     """)
 
     result = [dict(row) for row in cursor.fetchall()]
-
     connection.close()
 
     return jsonify(result)
@@ -97,7 +92,6 @@ def gender_analysis():
 # SEASONAL ANALYSIS
 @app.route("/api/seasons")
 def seasonal_analysis():
-
     connection = get_database_connection()
     cursor = connection.cursor()
 
@@ -109,17 +103,17 @@ def seasonal_analysis():
     """)
 
     result = [dict(row) for row in cursor.fetchall()]
-
     connection.close()
 
     return jsonify(result)
-def get_visualization(filename):
 
-    return send_from_directory(
-        VISUALIZATION_FOLDER,
-        filename
-    )
+
+# VISUALIZATION IMAGES
+@app.route("/visualizations/<filename>")
+def get_visualization(filename):
+    return send_from_directory(VISUALIZATION_FOLDER, filename)
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False)

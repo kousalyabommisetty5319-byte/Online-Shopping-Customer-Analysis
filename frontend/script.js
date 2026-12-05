@@ -3,10 +3,8 @@
 // ======================================
 
 async function loadDashboard() {
-
     try {
-
-        const response = await fetch("http://127.0.0.1:5000/api/statistics");
+        const response = await fetch("/api/statistics");
 
         if (!response.ok) {
             throw new Error("Unable to fetch dashboard data");
@@ -14,36 +12,24 @@ async function loadDashboard() {
 
         const data = await response.json();
 
-        // Display summary cards
         document.getElementById("totalCustomers").textContent =
             data.total_customers.toLocaleString();
 
         document.getElementById("averagePurchase").textContent =
             "$" + data.average_purchase;
 
-        // Load category chart
         createCategoryChart(data.categories);
-
-        // Load subscription chart
         createSubscriptionChart(data.subscriptions);
 
-        // Load gender chart
-        loadGenderChart();
+        await loadGenderChart();
+        await loadSeasonChart();
 
-        // Load seasonal chart
-        loadSeasonChart();
-
-    }
-
-    catch (error) {
-
+    } catch (error) {
         console.error("Dashboard Error:", error);
 
         document.getElementById("totalCustomers").textContent = "Error";
         document.getElementById("averagePurchase").textContent = "Error";
-
     }
-
 }
 
 
@@ -52,14 +38,10 @@ async function loadDashboard() {
 // ======================================
 
 function createCategoryChart(categories) {
-
     new Chart(document.getElementById("categoryChart"), {
-
         type: "bar",
-
         data: {
             labels: categories.map(item => item.category),
-
             datasets: [{
                 label: "Number of Customers",
                 data: categories.map(item => item.total),
@@ -71,14 +53,11 @@ function createCategoryChart(categories) {
                 ]
             }]
         },
-
         options: {
             responsive: true,
             maintainAspectRatio: true
         }
-
     });
-
 }
 
 
@@ -87,14 +66,10 @@ function createCategoryChart(categories) {
 // ======================================
 
 function createSubscriptionChart(subscriptions) {
-
     new Chart(document.getElementById("subscriptionChart"), {
-
         type: "pie",
-
         data: {
             labels: subscriptions.map(item => item.subscription_status),
-
             datasets: [{
                 data: subscriptions.map(item => item.total),
                 backgroundColor: [
@@ -103,14 +78,11 @@ function createSubscriptionChart(subscriptions) {
                 ]
             }]
         },
-
         options: {
             responsive: true,
             maintainAspectRatio: true
         }
-
     });
-
 }
 
 
@@ -119,18 +91,18 @@ function createSubscriptionChart(subscriptions) {
 // ======================================
 
 async function loadGenderChart() {
+    const response = await fetch("/api/gender");
 
-    const response = await fetch("http://127.0.0.1:5000/api/gender");
+    if (!response.ok) {
+        throw new Error("Unable to fetch gender data");
+    }
 
     const data = await response.json();
 
     new Chart(document.getElementById("genderChart"), {
-
         type: "doughnut",
-
         data: {
             labels: data.map(item => item.gender),
-
             datasets: [{
                 data: data.map(item => item.total),
                 backgroundColor: [
@@ -139,9 +111,7 @@ async function loadGenderChart() {
                 ]
             }]
         }
-
     });
-
 }
 
 
@@ -150,18 +120,18 @@ async function loadGenderChart() {
 // ======================================
 
 async function loadSeasonChart() {
+    const response = await fetch("/api/seasons");
 
-    const response = await fetch("http://127.0.0.1:5000/api/seasons");
+    if (!response.ok) {
+        throw new Error("Unable to fetch seasonal data");
+    }
 
     const data = await response.json();
 
     new Chart(document.getElementById("seasonChart"), {
-
         type: "bar",
-
         data: {
             labels: data.map(item => item.season),
-
             datasets: [{
                 label: "Number of Customers",
                 data: data.map(item => item.total),
@@ -173,9 +143,7 @@ async function loadSeasonChart() {
                 ]
             }]
         }
-
     });
-
 }
 
 
